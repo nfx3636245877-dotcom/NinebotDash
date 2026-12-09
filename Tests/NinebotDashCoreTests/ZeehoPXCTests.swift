@@ -77,6 +77,10 @@ final class ZeehoPXCTests: XCTestCase {
             ZeehoFrameSize.negotiateSixTwoInch(reported: ZeehoFrameSize(width: 1600, height: 770)),
             ZeehoFrameSize(width: 1600, height: 770)
         )
+        XCTAssertEqual(
+            ZeehoFrameSize.negotiateSixTwoInch(reported: ZeehoFrameSize(width: 1280, height: 675)),
+            ZeehoFrameSize(width: 1280, height: 672)
+        )
         XCTAssertNil(ZeehoFrameSize.negotiateSixTwoInch(reported: ZeehoFrameSize(width: 1023, height: 480)))
         XCTAssertNil(ZeehoFrameSize.negotiateSixTwoInch(reported: ZeehoFrameSize(width: 480, height: 1024)))
         XCTAssertNil(ZeehoFrameSize.negotiateSixTwoInch(reported: ZeehoFrameSize(width: 200, height: 100)))
@@ -137,9 +141,12 @@ final class ZeehoPXCTests: XCTestCase {
         XCTAssertEqual(nextPkt.count, 4 + fakeAnnexB.count)
         XCTAssertEqual(ZeehoPXCProtocol.uint32LE(nextPkt, 0), UInt32(fakeAnnexB.count))
 
-        // MotoPlay extension ack
+        // MotoPlay extension ack (including AE8 / CFMOTO commands)
         let extAck = try ZeehoPXCProtocol.extensionAckReply(for: .init(command: 0x103b0, identifier: 7))
         XCTAssertNotNil(extAck)
+        XCTAssertNotNil(try ZeehoPXCProtocol.extensionAckReply(for: .init(command: 0x10430, identifier: 8)))
+        XCTAssertNotNil(try ZeehoPXCProtocol.extensionAckReply(for: .init(command: 0x10600, identifier: 9)))
+        XCTAssertNotNil(try ZeehoPXCProtocol.extensionAckReply(for: .init(command: 0x10750, identifier: 10)))
 
         // Subnet discovery candidates order
         let cands = ZeehoPXCDiscovery.candidates(

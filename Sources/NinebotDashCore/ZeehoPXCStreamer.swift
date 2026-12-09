@@ -320,6 +320,7 @@ public final class ZeehoPXCConnection: @unchecked Sendable {
     private var failure: Error?
     private var identity: ZeehoPXCIdentity?
     private var huName: String = ""
+    private var isCfmotoDashboard = false
     private var huid: String?
     private var signedHUID: Data?
     private var videoSocket: ZeehoTCPSocket?
@@ -648,13 +649,16 @@ public final class ZeehoPXCConnection: @unchecked Sendable {
                     "mirrorRequestReconnect": true
                 ])
                 try sendControlReply(socket, request: request, payload: replyPayload)
+                let pkgName = (obj["package_name"] as? String) ?? ""
+                let cfmotoDash = (pkgName == "com.cfmoto.dashboard")
                 condition.lock()
                 self.huName = name
+                self.isCfmotoDashboard = cfmotoDash
                 self.huid = remoteHuid
                 self.signedHUID = sig
                 condition.broadcast()
                 condition.unlock()
-                log("极核仪表报告 HUName=\(name)，已回应本机 RSA-2048 身份")
+                log("极核仪表报告 HUName=\(name)\(cfmotoDash ? " (com.cfmoto.dashboard)" : "")，已回应本机 RSA-2048 身份")
                 continue
             case 0x10450:
                 let unixMs = Int64(Date().timeIntervalSince1970 * 1_000.0)
@@ -737,10 +741,26 @@ public final class ZeehoPXCConnection: @unchecked Sendable {
                     throw ZeehoPXCError.protocolFailure("仪表尺寸已变更为 \(negotiated)，正在重连重建编码器")
                 }
                 mediaSize = negotiated
+                let cfmotoDash = isCfmotoDashboard
                 condition.unlock()
-                payload = ZeehoPXCProtocol.encodeMediaConfiguration(size: negotiated)
+                if cfmotoDash {
+                    let rawEncoder = ZeehoPXCProtocol.uint32LE(request.payload, 8)
+                    let replyEncoder: UInt32 = (rawEncoder == 0) ? 2 : rawEncoder
+                    let extFlag: UInt8? = request.payload.count >= 30
+                        ? request.payload[request.payload.startIndex + 29]
+                        : nil
+                    var reply = Data(capacity: 9)
+                    ZeehoPXCProtocol.appendLE(&reply, replyEncoder)
+                    ZeehoPXCProtocol.appendLE(&reply, UInt16(negotiated.width))
+                    ZeehoPXCProtocol.appendLE(&reply, UInt16(negotiated.height))
+                    if let extFlag { reply.append(extFlag) }
+                    payload = reply
+                    log("极核媒体身份校验通过（春风格式）：仪表上报 \(reported) -> 回应 encoder=\(replyEncoder) ext=\(extFlag.map(String.init) ?? "-") / \(negotiated)")
+                } else {
+                    payload = ZeehoPXCProtocol.encodeMediaConfiguration(size: negotiated)
+                    log("极核媒体身份校验通过：仪表上报 \(reported) -> 回应 H.264 / \(negotiated)")
+                }
                 responseCmd = 0x11
-                log("极核媒体身份校验通过：仪表上报 \(reported) -> 回应 H.264 / \(negotiated)")
             case 0x70:
                 let ready = condition.withLock { mediaSize != nil }
                 guard ready else {
@@ -755,12 +775,14 @@ public final class ZeehoPXCConnection: @unchecked Sendable {
             case 0x40:
                 responseCmd = 0x41
             case 0x30:
+                let cfmotoDash = condition.withLock { isCfmotoDashboard }
                 responseCmd = 0x31
-                ZeehoPXCProtocol.appendLE(&payload, UInt32(5002))
+                ZeehoPXCProtocol.appendLE(&payload, UInt32(cfmotoDash ? 3 : 5002))
                 ZeehoPXCProtocol.appendLE(&payload, UInt32(1))
             case 0x60:
+                let cfmotoDash = condition.withLock { isCfmotoDashboard }
                 responseCmd = 0x61
-                payload = try ZeehoPXCProtocol.encodeJSON(["supportFunction": 0])
+                payload = try ZeehoPXCProtocol.encodeJSON(cfmotoDash ? ["state": 0] : ["supportFunction": 0])
             case 0x20:
                 continue
             default:

@@ -65,11 +65,12 @@ public struct ZeehoFrameSize: Equatable, Hashable, Sendable, CustomStringConvert
 
     public var description: String { "\(width)×\(height)" }
 
-    /// Resolves the output H.264 encoder & media-reply dimensions for ZEEHO 6.2-inch instruments.
+    /// Resolves the output H.264 encoder & media-reply dimensions for ZEEHO instruments.
     /// - 1024×480 and 1024×488 dashboards keep the standard 1024×480 macroblock-aligned output.
     /// - AE6 1024×484 keeps native 1024×484 output.
-    /// - Newer high-res 6.2-inch panels (e.g. AE4i Pro+ reporting 2048×968) or other valid even landscape
-    ///   resolutions (480...2048 × 272...1080) are accepted verbatim for broad temporary test compatibility.
+    /// - AE8 8-inch (`com.cfmoto.dashboard`) reports 1280×675 (odd height); align down to macroblock-aligned 1280×672.
+    /// - Newer high-res panels (e.g. AE4i Pro+ 2048×968, AE3 1600×770) or other valid even-width landscape
+    ///   resolutions (480...2048 × 272...1080) are accepted (rounding odd heights down to even for 4:2:0 H.264).
     public static func negotiateSixTwoInch(reported: ZeehoFrameSize) -> ZeehoFrameSize? {
         if reported.width == 1024 {
             switch reported.height {
@@ -81,14 +82,16 @@ public struct ZeehoFrameSize: Equatable, Hashable, Sendable, CustomStringConvert
                 break
             }
         }
+        if reported.width == 1280 && (672...676).contains(reported.height) {
+            return ZeehoFrameSize(width: 1280, height: 672)
+        }
         guard (480...2048).contains(reported.width),
               (272...1080).contains(reported.height),
               reported.width >= reported.height,
-              reported.width.isMultiple(of: 2),
-              reported.height.isMultiple(of: 2) else {
+              reported.width.isMultiple(of: 2) else {
             return nil
         }
-        return reported
+        return ZeehoFrameSize(width: reported.width, height: reported.height & ~1)
     }
 }
 
@@ -248,13 +251,18 @@ public enum ZeehoPXCProtocol {
         return ControlFrame(command: command, identifier: identifier, payload: payload)
     }
 
-    /// Empty identifier-preserving acknowledgement for optional MotoPlay extension notifications.
+    /// Empty identifier-preserving acknowledgement for optional MotoPlay extension notifications
+    /// (including AE8 / CFMOTO commands such as 0x10430, 0x10600, 0x10750, 0x10460, 0x10400).
     public static func extensionAckReply(for request: ControlFrame) throws -> Data? {
-        switch request.command {
-        case 0x103b0, 0x103a0, 0x10470, 0x104a0, 0x10020:
-            return try encodeControl(request.command &+ 1, identifier: request.identifier)
-        default:
+        let cmd = request.command
+        guard (0x10000...0x1FFFF).contains(cmd), (cmd & 0xF) == 0 else {
             return nil
+        }
+        switch cmd {
+        case 0x10000, 0x10010, 0x10450:
+            return nil
+        default:
+            return try encodeControl(cmd &+ 1, identifier: request.identifier)
         }
     }
 

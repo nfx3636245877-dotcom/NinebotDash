@@ -163,6 +163,7 @@ internal class AndroidZeehoPxcConnection(
     @Volatile private var videoSocket: Socket? = null
     @Volatile private var reverseControl: Socket? = null
     @Volatile private var huName: String = ""
+    @Volatile private var isCfmotoDashboard: Boolean = false
     @Volatile private var instrumentHuid: String? = null
     @Volatile private var signedHuid: ByteArray? = null
     @Volatile private var negotiatedSize: ZeehoFrameSize? = null
@@ -489,7 +490,9 @@ internal class AndroidZeehoPxcConnection(
                     }
                     val id = identity ?: throw IOException("本机 RSA 身份未初始化")
                     val sig = id.signHuid(huid)
+                    val cfmotoDash = info.optString("package_name") == "com.cfmoto.dashboard"
                     huName = name
+                    isCfmotoDashboard = cfmotoDash
                     instrumentHuid = huid
                     signedHuid = sig
                     responseJson = JSONObject()
@@ -510,7 +513,7 @@ internal class AndroidZeehoPxcConnection(
                         .toString()
                     sendControl(socket, req.command + 1, responseJson, req.identifier)
                     identified.countDown()
-                    onLog("极核仪表报告 HUName=$name，已回应本机 RSA 身份")
+                    onLog("极核仪表报告 HUName=$name${if (cfmotoDash) " (com.cfmoto.dashboard)" else ""}，已回应本机 RSA 身份")
                     continue
                 }
                 0x10450 -> {
@@ -600,11 +603,24 @@ internal class AndroidZeehoPxcConnection(
                     }
                     id.verifyEchoedSignature(echoed, huid)
                     negotiatedSize = negotiated
-                    val cfgPayload = ZeehoPxcProtocol.encodeMediaConfiguration(negotiated)
+                    val cfgPayload = if (isCfmotoDashboard) {
+                        val rawEncoder = ByteBuffer.wrap(req.payload, 8, 4).order(ByteOrder.LITTLE_ENDIAN).int
+                        val replyEncoder = if (rawEncoder == 0) 2 else rawEncoder
+                        val hasExtFlag = req.payload.size >= 30
+                        val buf = ByteBuffer.allocate(if (hasExtFlag) 9 else 8).order(ByteOrder.LITTLE_ENDIAN)
+                        buf.putInt(replyEncoder)
+                        buf.putShort(negotiated.width.toShort())
+                        buf.putShort(negotiated.height.toShort())
+                        if (hasExtFlag) buf.put(req.payload[29])
+                        onLog("极核媒体身份校验通过（春风格式）：仪表上报 $reported -> 回应 encoder=$replyEncoder / $negotiated")
+                        buf.array()
+                    } else {
+                        onLog("极核媒体身份校验通过：仪表上报 $reported -> 回应 H.264 / $negotiated")
+                        ZeehoPxcProtocol.encodeMediaConfiguration(negotiated)
+                    }
                     output.write(ZeehoPxcProtocol.encodeAuxiliary(0x11, req.token, cfgPayload))
                     output.flush()
                     configured = true
-                    onLog("极核媒体身份校验通过：仪表上报 $reported -> 回应 H.264 / $negotiated")
                 }
                 0x70 -> {
                     if (!configured) throw IOException("仪表在媒体配置完成前请求启动")
@@ -618,16 +634,17 @@ internal class AndroidZeehoPxcConnection(
                 }
                 0x30 -> {
                     val body = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN)
-                        .putInt(5002).putInt(1).array()
+                        .putInt(if (isCfmotoDashboard) 3 else 5002).putInt(1).array()
                     output.write(ZeehoPxcProtocol.encodeAuxiliary(0x31, req.token, body))
                     output.flush()
                 }
                 0x60 -> {
+                    val json = if (isCfmotoDashboard) "{\"state\":0}" else "{\"supportFunction\":0}"
                     output.write(
                         ZeehoPxcProtocol.encodeAuxiliary(
                             0x61,
                             req.token,
-                            "{\"supportFunction\":0}".toByteArray(StandardCharsets.UTF_8)
+                            json.toByteArray(StandardCharsets.UTF_8)
                         )
                     )
                     output.flush()

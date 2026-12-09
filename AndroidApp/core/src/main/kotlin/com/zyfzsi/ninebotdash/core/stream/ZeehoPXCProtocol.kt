@@ -23,11 +23,12 @@ data class ZeehoFrameSize(val width: Int, val height: Int) {
         val STANDARD_62 = ZeehoFrameSize(1024, 480)
 
         /**
-         * Resolves output H.264 encoder & media-reply dimensions for ZEEHO 6.2-inch instruments.
+         * Resolves output H.264 encoder & media-reply dimensions for ZEEHO instruments.
          * - 1024×480 and 1024×488 keep the standard 1024×480 macroblock-aligned output.
          * - AE6 1024×484 keeps native 1024×484 output.
-         * - Newer high-res 6.2-inch panels (e.g. AE4i Pro+ 2048×968) or valid even landscape
-         *   resolutions (480..2048 × 272..1080) are accepted verbatim for broad temporary test compatibility.
+         * - AE8 8-inch (`com.cfmoto.dashboard`) reports 1280×675 (odd height); align down to macroblock-aligned 1280×672.
+         * - Newer high-res panels (e.g. AE4i Pro+ 2048×968, AE3 1600×770) or valid even-width landscape
+         *   resolutions (480..2048 × 272..1080) are accepted (rounding odd heights down to even for 4:2:0 H.264).
          */
         fun negotiateSixTwoInch(reported: ZeehoFrameSize): ZeehoFrameSize? {
             if (reported.width == 1024) {
@@ -36,13 +37,15 @@ data class ZeehoFrameSize(val width: Int, val height: Int) {
                     484 -> return ZeehoFrameSize(1024, 484)
                 }
             }
+            if (reported.width == 1280 && reported.height in 672..676) {
+                return ZeehoFrameSize(1280, 672)
+            }
             if (reported.width in 480..2048 &&
                 reported.height in 272..1080 &&
                 reported.width >= reported.height &&
-                reported.width % 2 == 0 &&
-                reported.height % 2 == 0
+                reported.width % 2 == 0
             ) {
-                return reported
+                return ZeehoFrameSize(reported.width, reported.height and 1.inv())
             }
             return null
         }
@@ -224,11 +227,17 @@ object ZeehoPxcProtocol {
         return ControlFrame(command = command, identifier = identifier, payload = payload)
     }
 
-    /** Empty identifier-preserving ack for optional MotoPlay extension notifications. */
-    fun extensionAckReply(request: ControlFrame): ByteArray? = when (request.command) {
-        0x103b0, 0x103a0, 0x10470, 0x104a0, 0x10020 ->
-            encodeControl(request.command + 1, request.identifier)
-        else -> null
+    /**
+     * Empty identifier-preserving ack for optional MotoPlay extension notifications
+     * (including AE8 / CFMOTO commands such as 0x10430, 0x10600, 0x10750, 0x10460, 0x10400).
+     */
+    fun extensionAckReply(request: ControlFrame): ByteArray? {
+        val cmd = request.command
+        if (cmd !in 0x10000..0x1FFFF || (cmd and 0xF) != 0) return null
+        return when (cmd) {
+            0x10000, 0x10010, 0x10450 -> null
+            else -> encodeControl(cmd + 1, request.identifier)
+        }
     }
 
     /** 8-byte little-endian header: `[uint16 command, uint16 payloadLength, uint32 token]` + payload. */

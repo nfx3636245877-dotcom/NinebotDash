@@ -70,6 +70,7 @@ class ZeehoPxcProtocolTest {
         assertEquals(ZeehoFrameSize(1024, 484), ZeehoFrameSize.negotiateSixTwoInch(ZeehoFrameSize(1024, 484)))
         assertEquals(ZeehoFrameSize(2048, 968), ZeehoFrameSize.negotiateSixTwoInch(ZeehoFrameSize(2048, 968)))
         assertEquals(ZeehoFrameSize(1600, 770), ZeehoFrameSize.negotiateSixTwoInch(ZeehoFrameSize(1600, 770)))
+        assertEquals(ZeehoFrameSize(1280, 672), ZeehoFrameSize.negotiateSixTwoInch(ZeehoFrameSize(1280, 675)))
         assertNull(ZeehoFrameSize.negotiateSixTwoInch(ZeehoFrameSize(1023, 480)))
         assertNull(ZeehoFrameSize.negotiateSixTwoInch(ZeehoFrameSize(480, 1024)))
         assertNull(ZeehoFrameSize.negotiateSixTwoInch(ZeehoFrameSize(200, 100)))
@@ -226,8 +227,11 @@ class ZeehoPxcProtocolTest {
         assertEquals(annexB.size, ByteBuffer.wrap(nextPkt, 0, 4).order(ByteOrder.LITTLE_ENDIAN).int)
         assertArrayEquals(annexB, nextPkt.copyOfRange(4, nextPkt.size))
 
-        // MotoPlay extension ack
+        // MotoPlay extension ack (including AE8 / CFMOTO commands)
         assertNotNull(ZeehoPxcProtocol.extensionAckReply(ZeehoPxcProtocol.ControlFrame(0x103b0, 9, ByteArray(0))))
+        assertNotNull(ZeehoPxcProtocol.extensionAckReply(ZeehoPxcProtocol.ControlFrame(0x10430, 10, ByteArray(0))))
+        assertNotNull(ZeehoPxcProtocol.extensionAckReply(ZeehoPxcProtocol.ControlFrame(0x10600, 11, ByteArray(0))))
+        assertNotNull(ZeehoPxcProtocol.extensionAckReply(ZeehoPxcProtocol.ControlFrame(0x10750, 12, ByteArray(0))))
     }
 
     @Test
