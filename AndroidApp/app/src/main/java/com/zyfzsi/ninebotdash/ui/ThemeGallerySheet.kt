@@ -313,6 +313,7 @@ private enum class GalleryPreviewScreen(
     SEVEN_INCH("九号 7\"", "7 寸仪表", DashScreenProfile.SEVEN_INCH),
     ZEEHO_SIX_TWO_INCH("极核 6.2\"", "极核 6.2 寸", DashScreenProfile.ZEEHO_SIX_TWO_INCH),
     ZEEHO_AE3_FIVE_INCH("极核 AE3", "极核 AE3 5 寸", DashScreenProfile.ZEEHO_AE3_FIVE_INCH),
+    ZEEHO_AE8_EIGHT_INCH("极核 AE8", "极核 AE8 8 寸", DashScreenProfile.ZEEHO_AE8_EIGHT_INCH),
     ZEEHO_CLEAN("极核预适配", "极核预适配", DashScreenProfile.CLEAN_FULL_SCREEN);
 
     companion object {
@@ -322,6 +323,7 @@ private enum class GalleryPreviewScreen(
             NinebotDashboardModel.SEVEN_INCH -> SEVEN_INCH
             NinebotDashboardModel.ZEEHO_SIX_TWO_INCH -> ZEEHO_SIX_TWO_INCH
             NinebotDashboardModel.ZEEHO_AE3_FIVE_INCH -> ZEEHO_AE3_FIVE_INCH
+            NinebotDashboardModel.ZEEHO_AE8_EIGHT_INCH -> ZEEHO_AE8_EIGHT_INCH
         }
     }
 }

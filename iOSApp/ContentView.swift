@@ -2330,7 +2330,7 @@ private struct SettingsSheet: View {
                 return "60 FPS 为极核实验高帧率，实际帧率取决于仪表拉帧上限与 Wi-Fi 稳定性。"
             }
             return "极核 6.2 寸支持最高 60 FPS（常用 25 / 30 FPS，可切换 60 FPS 测试）。"
-        case .zeehoAE3FiveInch:
+        case .zeehoAE3FiveInch, .zeehoAE8EightInch:
             if controller.targetFps >= 60 {
                 return "60 FPS 为极核实验高帧率，实际帧率取决于仪表拉帧上限与 Wi-Fi 稳定性。"
             }

@@ -1951,7 +1951,7 @@ final class NinebotDashCoreTests: XCTestCase {
         let brandGroups = NinebotDashboardModel.groupedByBrand
         XCTAssertEqual(brandGroups.map(\.brand), [.ninebot, .zeeho])
         XCTAssertEqual(brandGroups[0].models, [.fiveInch, .fourThreeInch, .sevenInch])
-        XCTAssertEqual(brandGroups[1].models, [.zeehoSixTwoInch, .zeehoAE3FiveInch])
+        XCTAssertEqual(brandGroups[1].models, [.zeehoSixTwoInch, .zeehoAE3FiveInch, .zeehoAE8EightInch])
         XCTAssertEqual(brandGroups.flatMap(\.models), NinebotDashboardModel.allCases)
         for m in NinebotDashboardModel.allCases {
             XCTAssertFalse(m.compactTitle.isEmpty)

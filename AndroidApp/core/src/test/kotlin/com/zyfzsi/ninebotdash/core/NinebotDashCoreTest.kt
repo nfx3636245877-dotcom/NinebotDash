@@ -987,7 +987,8 @@ class NinebotDashCoreTest {
         assertEquals(
             listOf(
                 NinebotDashboardModel.ZEEHO_SIX_TWO_INCH,
-                NinebotDashboardModel.ZEEHO_AE3_FIVE_INCH
+                NinebotDashboardModel.ZEEHO_AE3_FIVE_INCH,
+                NinebotDashboardModel.ZEEHO_AE8_EIGHT_INCH
             ),
             brandGroups[1].models
         )

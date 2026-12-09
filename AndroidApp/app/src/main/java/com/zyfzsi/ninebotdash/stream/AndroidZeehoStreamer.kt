@@ -221,7 +221,7 @@ internal class AndroidZeehoPxcConnection(
 
             // 3. Announce Android client on TCP 10930.
             announcement.use { sock ->
-                sock.soTimeout = 3000
+                sock.soTimeout = 6000
                 val reqJson = JSONObject()
                     .put("phoneType", "Android")
                     .put("packageName", appContext.packageName)
@@ -1112,7 +1112,7 @@ class AndroidZeehoStreamer(private val appContext: Context) {
                 // Preserve a received pull request across waitAndSnapshotLatestBitmap timeouts so a slow
                 // wake-up never discards the dashboard's pending 0x0072 request.
                 if (!hasPendingPullRequest) {
-                    pendingPullWaitMs = conn.waitForH264Request(timeoutMs = 5000)
+                    pendingPullWaitMs = conn.waitForH264Request(timeoutMs = 12000)
                     if (!isCurrent(gen)) break
                     hasPendingPullRequest = true
                     synchronized(frameLock) {

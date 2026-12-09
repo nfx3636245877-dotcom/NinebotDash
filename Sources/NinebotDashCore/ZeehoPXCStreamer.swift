@@ -157,7 +157,7 @@ public final class ZeehoTCPSocket: @unchecked Sendable {
         return data
     }
 
-    public func write(_ data: Data, timeout: TimeInterval = 5.0) throws {
+    public func write(_ data: Data, timeout: TimeInterval = 10.0) throws {
         writerLock.lock()
         defer { writerLock.unlock() }
         let fd = try duplicate()
@@ -1280,7 +1280,7 @@ public final class ZeehoPXCStreamer: @unchecked Sendable {
             // Preserve a received pull request across waitForLatestFrame timeouts so a slow wake-up
             // never drops the dashboard's pending 0x0072 request.
             if !hasPendingPullRequest {
-                pendingPullWait = try connection.waitForH264Request(timeout: 5.0)
+                pendingPullWait = try connection.waitForH264Request(timeout: 12.0)
                 guard isCurrent(gen) else { break }
                 hasPendingPullRequest = true
                 frameCondition.withLock {

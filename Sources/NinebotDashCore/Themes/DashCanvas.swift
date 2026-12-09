@@ -230,6 +230,20 @@ public struct DashScreenProfile: Equatable, Sendable {
         screenSize: .sixTwoInch
     )
 
+    /// ZEEHO AE8 8-inch TFT (`1280x672`, native 1:1 full-screen responsive layout).
+    public static let zeehoAE8EightInch = DashScreenProfile(
+        id: "zeeho_ae8",
+        displayName: "极核 AE8 8 寸 (1280×672)",
+        width: 1280.0,
+        height: 672.0,
+        physicalInches: 8.0,
+        topInset: 0.0,
+        floatingAnchor: .none,
+        floatingKeepout: nil,
+        brand: .zeeho,
+        screenSize: .sixTwoInch
+    )
+
     /// Future-model topology preset: Widescreen full-canvas with top status bar only (zero floating card, e.g. ZEEHO pre-adaptation).
     public static let cleanFullScreen = DashScreenProfile(
         id: "clean_full",
@@ -339,6 +353,7 @@ public struct DashScreenProfile: Equatable, Sendable {
         .sevenInch,
         .zeehoSixTwoInch,
         .zeehoAE3FiveInch,
+        .zeehoAE8EightInch,
         .cleanFullScreen,
         .topLeftKeepout,
         .bottomRightKeepout,
@@ -355,6 +370,7 @@ public struct DashScreenProfile: Equatable, Sendable {
         case "7inch", "7", "1024x600": return .sevenInch
         case "zeeho6.2inch", "zeeho_6.2inch", "zeeho62", "6.2inch", "6.2", "1024x480": return .zeehoSixTwoInch
         case "zeehoae3", "zeeho_ae3", "ae3", "1600x770": return .zeehoAE3FiveInch
+        case "zeehoae8", "zeeho_ae8", "ae8", "1280x672": return .zeehoAE8EightInch
         case "clean", "clean_full", "fullscreen", "zeeho": return .cleanFullScreen
         case "phone", "phone_full", "phone_fullscreen": return .phoneFullScreen()
         case "topleft", "top_left", "top_left_dock": return .topLeftKeepout
